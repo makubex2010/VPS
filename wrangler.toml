@@ -1,0 +1,23 @@
+name = "cloudnest"
+main = ".open-next/worker.js"
+compatibility_date = "2025-11-28"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+# 建立 Cloudflare 資源後填入實際 ID；勿將密鑰寫入此檔案。
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "cloudnest"
+# database_id = "請填入實際 D1 database_id"
+# migrations_dir = "migrations"
+
+# [[r2_buckets]]
+# binding = "STORAGE"
+# bucket_name = "cloudnest-storage"
+
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "請填入實際 KV namespace id"
