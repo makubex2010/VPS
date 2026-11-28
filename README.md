@@ -12,21 +12,22 @@ CloudNest — 台灣 VPS 虛擬主機與 Android 雲手機租借平台。
 請在 Cloudflare Workers Builds 專案設定：
 
 - Root directory：Repository 根目錄
-- Build command：`npm run build`
+- Build command：`npm run cf:build`
 - Deploy command：`npm run deploy`
 
-**重要：Build command 與 Deploy command 必須分開。** `npm run build` 只負責產生 `.open-next`；`npm run deploy` 只負責部署已產生的 Worker，不會再次建置。請勿把 `npm run deploy:all` 設為 Cloudflare 的 Deploy command，否則會重複執行建置。
+**重要：Build command 與 Deploy command 必須分開。** `npm run cf:build` 會執行 OpenNext Cloudflare build；OpenNext 內部會呼叫專案的 `npm run build`，因此 `build` 必須保持為一般的 `next build`，不可把它設定成 OpenNext 命令，否則會造成無限遞迴。Deploy command 只部署已建置的 Worker，不會再次建置。
 
-不要把 Build command 設成 `next build`，因為它只會產生 Next.js `.next`，不會產生 Cloudflare Worker 所需的 `.open-next` 編譯輸出。
+不要把 Build command 設成單獨的 `next build`，因為它不會產生 Cloudflare Worker 所需的 `.open-next` 編譯輸出。
 
 ## 本機指令
 
 - `npm run dev`：啟動開發伺服器
-- `npm run build`：建立 OpenNext Cloudflare Worker
+- `npm run build`：一般 Next.js build
+- `npm run cf:build`：建立 OpenNext Cloudflare Worker
 - `npm run preview`：預覽已建置的 Worker
-- `npm run preview:build`：先建置再本機預覽
+- `npm run preview:build`：先執行 OpenNext build 再本機預覽
 - `npm run deploy`：部署已建置的 Worker
-- `npm run deploy:all`：先建置再部署（本機手動使用）
+- `npm run deploy:all`：先執行 OpenNext build 再部署（本機手動使用）
 
 ## Cloudflare 資源
 
