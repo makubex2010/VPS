@@ -1,4 +1,4 @@
-name = "cloudnest"
+name = "vps"
 main = ".open-next/worker.js"
 compatibility_date = "2026-11-28"
 compatibility_flags = ["nodejs_compat"]
@@ -10,13 +10,13 @@ binding = "ASSETS"
 # 建立 Cloudflare 資源後填入實際 ID；勿將密鑰寫入此檔案。
 # [[d1_databases]]
 # binding = "DB"
-# database_name = "cloudnest"
+# database_name = "請填入 Cloudflare D1 的實際資料庫名稱"
 # database_id = "請填入實際 D1 database_id"
 # migrations_dir = "migrations"
 
 # [[r2_buckets]]
 # binding = "STORAGE"
-# bucket_name = "cloudnest-storage"
+# bucket_name = "請填入實際 R2 bucket 名稱"
 
 # [[kv_namespaces]]
 # binding = "CACHE"
