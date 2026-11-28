@@ -14,4 +14,4 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npx tsc --noEmit
-      - run: npm run build
+      - run: npm run cf:build
