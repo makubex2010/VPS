@@ -1,5 +1,4 @@
 import { getD1 } from "@/lib/d1";
-export const runtime = "edge";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try {
