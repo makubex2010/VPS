@@ -9,7 +9,7 @@ export async function POST(request:Request){
     const password=typeof body.password==="string"?body.password:"";
     if(displayName.length<1||displayName.length>40)return Response.json({error:"顯示名稱需為 1 至 40 個字元。"},{status:400});
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return Response.json({error:"請輸入有效的電子郵件地址。"},{status:400});
-    if(password.length<12||password.length>128)return Response.json({error:"密碼長度必須為 12 至 128 個字元。"},{status:400});
+    if(password.length<6||password.length>12)return Response.json({error:"密碼長度必須為 6 至 12 個字元。"},{status:400});
     const db=getD1();const existing=await db.prepare("SELECT id FROM users WHERE email=?").bind(email).first<{id:string}>();
     if(existing)return Response.json({error:"此電子郵件已經註冊。"},{status:409});
     const id=crypto.randomUUID();const passwordHash=await hashPassword(password);
