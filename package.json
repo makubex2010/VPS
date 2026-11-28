@@ -6,8 +6,11 @@
     "dev": "next dev",
     "build": "opennextjs-cloudflare build",
     "cf:build": "opennextjs-cloudflare build",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare deploy",
+    "cf:deploy": "opennextjs-cloudflare deploy",
+    "deploy:all": "npm run build && npm run deploy",
+    "preview": "opennextjs-cloudflare preview",
+    "preview:build": "npm run build && npm run preview",
     "next:build": "next build"
   },
   "dependencies": {
