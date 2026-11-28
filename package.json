@@ -4,13 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "opennextjs-cloudflare build",
+    "build": "next build",
     "cf:build": "opennextjs-cloudflare build",
     "deploy": "opennextjs-cloudflare deploy",
     "cf:deploy": "opennextjs-cloudflare deploy",
-    "deploy:all": "npm run build && npm run deploy",
+    "deploy:all": "npm run cf:build && npm run deploy",
     "preview": "opennextjs-cloudflare preview",
-    "preview:build": "npm run build && npm run preview",
+    "preview:build": "npm run cf:build && npm run preview",
     "next:build": "next build"
   },
   "dependencies": {
