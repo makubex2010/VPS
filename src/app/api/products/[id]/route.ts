@@ -1,5 +1,4 @@
 import { getD1 } from "@/lib/d1";
-export const runtime = "edge";
 export const dynamic = "force-dynamic";
 type ProductRow = {id:string;category:"vps"|"cloud_phone";name:string;description:string|null;region:string|null;specifications_json:string;};
 type PlanRow = {id:string;term_unit:"hour"|"day"|"month"|"quarter"|"year";term_count:number;price_twd:number;};
