@@ -7,12 +7,11 @@ compatibility_flags = ["nodejs_compat"]
 directory = ".open-next/assets"
 binding = "ASSETS"
 
-# 建立 Cloudflare 資源後填入實際 ID；勿將密鑰寫入此檔案。
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "請填入 Cloudflare D1 的實際資料庫名稱"
-# database_id = "請填入實際 D1 database_id"
-# migrations_dir = "migrations"
+[[d1_databases]]
+binding = "DB"
+database_name = "vps"
+database_id = "9de8794c-fadc-44e3-9e21-0ceaf5771624"
+migrations_dir = "migrations"
 
 # [[r2_buckets]]
 # binding = "STORAGE"
