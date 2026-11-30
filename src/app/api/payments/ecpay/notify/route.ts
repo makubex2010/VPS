@@ -16,7 +16,8 @@ export async function POST(request:Request){
   await db.batch([
    db.prepare("INSERT OR IGNORE INTO payment_events (id,provider,event_key,order_id,payload_json) VALUES (?,'ecpay',?,?,?)").bind(crypto.randomUUID(),trade,payment.order_id,JSON.stringify({RtnCode:fields.RtnCode,TradeNo:fields.TradeNo,TradeAmt:amount})),
    db.prepare("UPDATE payments SET status='paid',provider_trade_no=?,paid_at=CURRENT_TIMESTAMP,raw_event_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(fields.TradeNo||trade,JSON.stringify(fields),payment.id),
-   db.prepare("UPDATE orders SET status='paid',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending_payment'").bind(payment.order_id)
+   db.prepare("UPDATE orders SET status='provisioning',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending_payment'").bind(payment.order_id),
+   db.prepare("INSERT OR IGNORE INTO provisioning_jobs (id,order_id,rental_instance_id,status) SELECT ?,oi.order_id,ri.id,'queued' FROM order_items oi JOIN rental_instances ri ON ri.order_item_id=oi.id WHERE oi.order_id=? ORDER BY oi.rowid LIMIT 1").bind(crypto.randomUUID(),payment.order_id)
   ]);
   return new Response("1|OK",{headers:{"Content-Type":"text/plain; charset=utf-8"}});
  }catch(e){console.error("ECPay callback failed",e instanceof Error?e.message:String(e));return new Response("0|SERVER_ERROR",{status:500});}
