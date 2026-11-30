@@ -2,10 +2,11 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getD1 } from "@/lib/d1";
 export const dynamic="force-dynamic";
 export const revalidate=0;
+const PASSWORD_ITERATIONS=100000;
 export async function GET(){
-  const checks:{sessionSecretConfigured:boolean;sessionSecretLengthValid:boolean;databaseBindingAvailable:boolean;usersTableAvailable:boolean;requiredUserColumns:string[];missingUserColumns:string[];pbkdf2Available:boolean;hmacAvailable:boolean}={
+  const checks:{sessionSecretConfigured:boolean;sessionSecretLengthValid:boolean;databaseBindingAvailable:boolean;usersTableAvailable:boolean;requiredUserColumns:string[];missingUserColumns:string[];pbkdf2Available:boolean;pbkdf2Iterations:number;hmacAvailable:boolean}={
     sessionSecretConfigured:false,sessionSecretLengthValid:false,databaseBindingAvailable:false,usersTableAvailable:false,
-    requiredUserColumns:["id","email","password_hash","display_name","role","status"],missingUserColumns:[],pbkdf2Available:false,hmacAvailable:false
+    requiredUserColumns:["id","email","password_hash","display_name","role","status"],missingUserColumns:[],pbkdf2Available:false,pbkdf2Iterations:PASSWORD_ITERATIONS,hmacAvailable:false
   };
   try{
     const {env}=getCloudflareContext();
@@ -21,7 +22,7 @@ export async function GET(){
   try{
     const salt=crypto.getRandomValues(new Uint8Array(16));
     const key=await crypto.subtle.importKey("raw",new TextEncoder().encode("diagnostic-only"),"PBKDF2",false,["deriveBits"]);
-    await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:210000,hash:"SHA-256"},key,256);
+    await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:PASSWORD_ITERATIONS,hash:"SHA-256"},key,256);
     checks.pbkdf2Available=true;
   }catch{}
   try{
