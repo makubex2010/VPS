@@ -43,13 +43,16 @@ export async function POST(request:Request){
    const orderId=crypto.randomUUID(),itemId=crypto.randomUUID(),rentalId=crypto.randomUUID(),assignmentId=crypto.randomUUID();
    const now=new Date(),expires=new Date(now.getTime()+plan.term_count*86400000);
    const snapshot=JSON.stringify({productName:product.name,category:"cloud_phone",termUnit:"day",termCount:plan.term_count,durationDays:plan.term_count,manualAssignment:true,provider:"VMOS Cloud"});
-   try{await db.batch([
-    db.prepare("INSERT INTO orders (id,user_id,status,subtotal_twd,total_twd,currency) VALUES (?,?,'active',0,0,'TWD')").bind(orderId,userId),
-    db.prepare("INSERT INTO order_items (id,order_id,product_id,plan_id,quantity,unit_price_twd,term_snapshot_json) VALUES (?,?,?,?,1,0,?)").bind(itemId,orderId,productId,planId,snapshot),
-    db.prepare("INSERT INTO rental_instances (id,order_item_id,provider_id,provider_instance_id,status,hostname,started_at,expires_at) VALUES (?,?,?,?,'running',?,?,?)").bind(rentalId,itemId,providerId,String(device.pad_code),String(device.pad_code),now.toISOString(),expires.toISOString()),
-    db.prepare("UPDATE provider_devices SET assigned_user_id=?,assigned_at=CURRENT_TIMESTAMP,rental_instance_id=? WHERE id=? AND assigned_user_id IS NULL").bind(userId,rentalId,String(device.id)),
-    db.prepare("INSERT INTO provider_device_assignment_logs (id,provider_device_id,user_id,rental_instance_id,assigned_by,action,note) VALUES (?,?,?,?,?,'assigned',?)").bind(assignmentId,String(device.id),userId,rentalId,admin.id,"管理員手動分配")
-   ]);}catch(e){console.error("VMOS manual assignment transaction failed",e instanceof Error?e.message:String(e));return Response.json({error:"分配未完成，可能是設備已被其他管理員分配；請重新整理庫存。"},{status:409});}
+   try{
+    const results=await db.batch([
+     db.prepare("UPDATE provider_devices SET assigned_user_id=?,assigned_at=CURRENT_TIMESTAMP,rental_instance_id=? WHERE id=? AND assigned_user_id IS NULL").bind(userId,rentalId,String(device.id)),
+     db.prepare("INSERT INTO orders (id,user_id,status,subtotal_twd,total_twd,currency) SELECT ?,?,'active',0,0,'TWD' WHERE EXISTS (SELECT 1 FROM provider_devices WHERE id=? AND assigned_user_id=? AND rental_instance_id=?)").bind(orderId,userId,String(device.id),userId,rentalId),
+     db.prepare("INSERT INTO order_items (id,order_id,product_id,plan_id,quantity,unit_price_twd,term_snapshot_json) SELECT ?,?,?,?,?,0,? WHERE EXISTS (SELECT 1 FROM orders WHERE id=?)").bind(itemId,orderId,productId,planId,1,snapshot,orderId),
+     db.prepare("INSERT INTO rental_instances (id,order_item_id,provider_id,provider_instance_id,status,hostname,started_at,expires_at) SELECT ?,?,?,?,'running',?,?,? WHERE EXISTS (SELECT 1 FROM order_items WHERE id=?)").bind(rentalId,itemId,providerId,String(device.pad_code),String(device.pad_code),now.toISOString(),expires.toISOString(),itemId),
+     db.prepare("INSERT INTO provider_device_assignment_logs (id,provider_device_id,user_id,rental_instance_id,assigned_by,action,note) SELECT ?,?,?,?,?, 'assigned',? WHERE EXISTS (SELECT 1 FROM provider_devices WHERE id=? AND assigned_user_id=? AND rental_instance_id=?)").bind(assignmentId,String(device.id),userId,rentalId,admin.id,"管理員手動分配",String(device.id),userId,rentalId)
+    ]);
+    if(!Number(results[0]?.meta?.changes??0))return Response.json({error:"此設備剛剛已被其他管理員分配，請重新整理庫存。"},{status:409});
+   }catch(e){console.error("VMOS manual assignment transaction failed",e instanceof Error?e.message:String(e));return Response.json({error:"分配未完成，請重新整理庫存後再試。"},{status:409});}
    await db.prepare("INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata_json) VALUES (?,?, 'vmos.device.assigned','rental_instance',?,?)").bind(crypto.randomUUID(),admin.id,rentalId,JSON.stringify({userId,padCode,planDays:plan.term_count,orderId})).run();
    return Response.json({ok:true,rentalId,orderId,expiresAt:expires.toISOString(),message:"已將 VMOS 設備綁定會員，租用期限已建立。此操作不會在 VMOS 端轉移設備所有權。"},{headers:{"Cache-Control":"no-store"}});
   }
