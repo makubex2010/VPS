@@ -46,7 +46,7 @@ export async function POST(request:Request){
     db.prepare("UPDATE rental_instances SET provider_id=?,provider_instance_id=?,hostname=?,status='running',started_at=CURRENT_TIMESTAMP,expires_at=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(job.provider_id,padCode,padCode,expires,job.rental_instance_id),
     db.prepare("UPDATE orders SET status='active',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='provisioning'").bind(job.order_id),
     db.prepare("UPDATE provisioning_jobs SET status='succeeded',locked_at=NULL,last_error=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(job.id),
-    db.prepare("INSERT INTO provider_devices (id,provider_id,equipment_id,pad_code,raw_json,synced_at) VALUES (?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(provider_id,equipment_id) DO UPDATE SET pad_code=excluded.pad_code,raw_json=excluded.raw_json,synced_at=CURRENT_TIMESTAMP").bind(crypto.randomUUID(),job.provider_id,String(equipment.equipmentId||padCode),padCode,JSON.stringify(equipment))
+    db.prepare("INSERT INTO provider_devices (id,provider_id,equipment_id,pad_code,raw_json,synced_at,assigned_user_id,assigned_at,rental_instance_id) VALUES (?,?,?,?,?,CURRENT_TIMESTAMP,?,CURRENT_TIMESTAMP,?) ON CONFLICT(provider_id,equipment_id) DO UPDATE SET pad_code=excluded.pad_code,raw_json=excluded.raw_json,synced_at=CURRENT_TIMESTAMP,assigned_user_id=excluded.assigned_user_id,assigned_at=CURRENT_TIMESTAMP,rental_instance_id=excluded.rental_instance_id").bind(crypto.randomUUID(),job.provider_id,String(equipment.equipmentId||padCode),padCode,JSON.stringify(equipment),job.user_id,job.rental_instance_id)
    ]);
    results.push({jobId:job.id,status:"succeeded",message:"VMOS 設備已交付並綁定會員。"});
   }catch(e){
