@@ -1,5 +1,5 @@
 import type {RentalTerm} from "@/lib/catalog";
-export function calculateExpiry(start:Date,term:RentalTerm,count=1):Date{
+export function calculateExpiry(start:Date,term:"day"|RentalTerm,count=1):Date{
   if(!Number.isInteger(count)||count<1)throw new Error("租期數量必須是正整數");
   const result=new Date(start);
   if(term==="day")result.setDate(result.getDate()+count);
