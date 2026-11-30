@@ -1,6 +1,7 @@
 import { getD1 } from "@/lib/d1";
 import { getCurrentUser } from "@/lib/auth";
 import { getProvider } from "@/lib/providers/registry";
+import { ensureVmosProviderRegistered } from "@/lib/providers/vmos/adapter";
 import type { ProviderCategory } from "@/lib/providers/types";
 export const dynamic="force-dynamic";
 export const revalidate=0;
