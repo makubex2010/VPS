@@ -1,7 +1,7 @@
 const BASE="https://openapi.lightnode.com";
 export type LightNodeTask={asyncTaskUUID:string;ecsResourceUUID?:string};
 export type LightNodeInstance={ecsResourceUUID:string;ecsStatus:string;publicIpAddress?:string;sysAccount?:string;regionCode?:string;instanceName?:string;cpu?:number;memory?:number;imageName?:string};
-type Envelope<T>={success?:boolean;httpStatus?:number;message?:string;asyncTaskInfo?:T;instance?:LightNodeInstance;data?:T};
+type Envelope<T>={success?:boolean;httpStatus?:number;message?:string;asyncTaskInfo?:T;instance?:LightNodeInstance;data?:T;regions?:Array<{regionCode:string;regionName:string}>;packages?:T;images?:T};
 export class LightNodeApiError extends Error{constructor(message:string,readonly status:number){super(message);this.name="LightNodeApiError";}}
 export class LightNodeClient{
  constructor(private readonly token:string,private readonly fetcher:typeof fetch=fetch){
@@ -17,7 +17,7 @@ export class LightNodeClient{
  }
  async listRegions<T=unknown>(){return this.request<T>("/region/list","GET");}
  async listPackages<T=unknown>(regionCode:string){return this.request<T>("/package/list","GET",undefined,{regionCode});}
- async listImages<T=unknown>(regionCode:string){return this.request<T>("/image/list","GET",undefined,{regionCode});}
+ async listImages<T=unknown>(regionCode:string,page=1,pageSize=50){return this.request<T>("/image/list","GET",undefined,{regionCode,page:String(page),pageSize:String(pageSize),imageType:"System"});}
  async createInstance(input:{packageCode:string;regionCode:string;zoneCode:string;instanceName:string;imageResourceUUID:string;firewallUUID:string;password?:string;sshKeyUUID?:string}){
   if(!/^[a-zA-Z0-9-]{1,64}$/.test(input.instanceName))throw new Error("主機名稱格式錯誤。");
   if(!input.packageCode||!input.regionCode||!input.zoneCode||!input.imageResourceUUID||!input.firewallUUID)throw new Error("LightNode 建立 VPS 所需的 SKU、區域、映像或防火牆設定不完整。");
@@ -28,7 +28,7 @@ export class LightNodeClient{
   if(!task?.asyncTaskUUID||!task.ecsResourceUUID)throw new Error("LightNode 未回傳預期的非同步任務及資源編號。");
   return task;
  }
- async getTask(asyncTaskUUID:string){return this.request<{processResult:string;taskStatus:string}>("/asynctask/getResult","GET",undefined,{asyncTaskUUID});}
+ async getTask(asyncTaskUUID:string){const r=await this.request<{processResult:string;taskStatus:string}>("/asynctask/getResult","GET",undefined,{asyncTaskUUID});if(!r.asyncTaskInfo)throw new Error("LightNode 未回傳任務狀態。");return r.asyncTaskInfo;}
  async getInstance(ecsResourceUUID:string){const r=await this.request<unknown>("/instance/detail","GET",undefined,{ecsResourceUUID});if(!r.instance)throw new Error("LightNode 未回傳主機詳細資料。");return r.instance;}
  private async operation(path:string,ecsResourceUUID:string,extra:Record<string,unknown>={}){if(!/^ecs-[a-zA-Z0-9-]+$/.test(ecsResourceUUID))throw new Error("LightNode 主機資源編號格式錯誤。");return this.request<LightNodeTask>(path,"POST",{ecsResourceUUID,...extra});}
  start(ecsResourceUUID:string){return this.operation("/instance/start",ecsResourceUUID);}
