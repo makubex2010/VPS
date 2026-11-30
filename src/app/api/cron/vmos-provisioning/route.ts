@@ -7,8 +7,10 @@ type Job={id:string;order_id:string;rental_instance_id:string;attempts:number;ma
 type OrderResult={requestStatus?:string;equipmentList?:Array<{equipmentId?:string|number;padCode?:string;orderId?:string}>};
 function getClient(){const env=getCloudflareContext().env as unknown as {VMOS_ACCESS_KEY?:string;VMOS_SECRET_KEY?:string;CRON_SECRET?:string};if(!env.VMOS_ACCESS_KEY||!env.VMOS_SECRET_KEY)throw new Error("VMOS API Secret 尚未設定。");return {client:new VmosCloudClient(env.VMOS_ACCESS_KEY,env.VMOS_SECRET_KEY),secret:env.CRON_SECRET};}
 export async function POST(request:Request){
- const {client,secret}=getClient();
+ const env=getCloudflareContext().env as unknown as {CRON_SECRET?:string};
+ const secret=env.CRON_SECRET;
  if(!secret||request.headers.get("Authorization")!=="Bearer "+secret)return Response.json({error:"未授權。"},{status:401});
+ const {client}=getClient();
  const db=getD1();
  const jobs=await db.prepare(`SELECT j.id,j.order_id,j.rental_instance_id,j.attempts,j.max_attempts,
   oi.plan_id,oi.product_id,o.user_id,v.id AS provider_id,m.provider_sku_id,m.provider_region,m.country_code,m.android_version,m.provider_term_days
@@ -31,10 +33,11 @@ export async function POST(request:Request){
    await client.createOrder({customOrderNo,goodId,goodNum:1,androidVersionName:job.android_version,countryCode:job.country_code||"TW",autoRenew:false});
    const queried=await client.queryOrder(customOrderNo);
    const data=queried.data as OrderResult;
-   const equipment=Array.isArray(data?.equipmentList)?data.equipmentList.find(x=>x?.padCode||x?.equipmentId):undefined;
+   const equipment=Array.isArray(data?.equipmentList)?data.equipmentList.find(x=>x?.equipmentId!==undefined&&x?.equipmentId!==null&&x?.padCode):undefined;
    if(!equipment){
-    await db.prepare("UPDATE provisioning_jobs SET status='queued',available_at=datetime('now','+2 minutes'),locked_at=NULL,last_error='VMOS 已受理，等待設備交付結果',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(job.id).run();
-    results.push({jobId:job.id,status:"queued",message:"VMOS 已受理，等待設備交付。"});continue;
+    const next=job.attempts+1>=job.max_attempts?"manual_review":"queued";
+    await db.prepare("UPDATE provisioning_jobs SET status=?,available_at=datetime('now','+2 minutes'),locked_at=NULL,last_error='VMOS 已受理，等待設備交付結果',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(next,job.id).run();
+    results.push({jobId:job.id,status:next,message:next==="queued"?"VMOS 已受理，等待設備交付。":"等待交付已達重試上限，請人工查詢 VMOS 訂單。"});continue;
    }
    const padCode=equipment.padCode||String(equipment.equipmentId);
    const days=job.provider_term_days;
