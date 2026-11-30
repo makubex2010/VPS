@@ -18,11 +18,11 @@ export async function POST(request:Request){
   const [provider,product,plan]=await Promise.all([
    db.prepare("SELECT id,category FROM providers WHERE id=?").bind(providerId).first<{id:string;category:string}>(),
    db.prepare("SELECT id,category FROM products WHERE id=?").bind(productId).first<{id:string;category:string}>(),
-   db.prepare("SELECT id,product_id FROM rental_plans WHERE id=?").bind(planId).first<{id:string;product_id:string}>()
+   db.prepare("SELECT id,product_id,term_unit,term_count FROM rental_plans WHERE id=?").bind(planId).first<{id:string;product_id:string;term_unit:string;term_count:number}>()
   ]);
-  if(!provider||provider.category!=="cloud_phone"||!product||product.category!=="cloud_phone"||!plan||plan.product_id!==productId)return Response.json({error:"供應商、雲手機商品或租期不存在，或類型不相符。"},{status:400});
+  if(!provider||provider.category!=="cloud_phone"||!product||product.category!=="cloud_phone"||!plan||plan.product_id!==productId||plan.term_unit!=="day"||![30,90,365].includes(plan.term_count)||providerTermDays!==plan.term_count)return Response.json({error:"VMOS 對應必須是同一雲手機商品的 30、90 或 365 天方案，且供應商租期天數必須完全一致。"},{status:400});
   await db.prepare("INSERT INTO provider_plan_mappings (id,provider_id,product_id,plan_id,provider_sku_id,provider_region,country_code,android_version,provider_term_days,cost_minor,cost_currency,active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(provider_id,plan_id) DO UPDATE SET id=excluded.id,product_id=excluded.product_id,provider_sku_id=excluded.provider_sku_id,provider_region=excluded.provider_region,country_code=excluded.country_code,android_version=excluded.android_version,provider_term_days=excluded.provider_term_days,cost_minor=excluded.cost_minor,cost_currency=excluded.cost_currency,active=excluded.active,updated_at=CURRENT_TIMESTAMP").bind(id,providerId,productId,planId,providerSkuId.trim(),providerRegion.trim(),countryCode??null,androidVersion,providerTermDays,costMinor,costCurrency,active?1:0).run();
-  await db.prepare("INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata_json) VALUES (lower(hex(randomblob(16))),?,'provider.plan_mapping.upsert','provider_plan_mapping',?,?)").bind(user.id,id,JSON.stringify({providerId,productId,planId,providerSkuId,active})).run();
-  return Response.json({ok:true,message:active?"SKU 對應已啟用；此設定仍不會觸發設備採購。":"SKU 對應已儲存並停用。"}, {headers:{"Cache-Control":"no-store"}});
+  await db.prepare("INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata_json) VALUES (lower(hex(randomblob(16))),?,'provider.plan_mapping.upsert','provider_plan_mapping',?,?)").bind(user.id,id,JSON.stringify({providerId,productId,planId,providerSkuId,providerTermDays,active})).run();
+  return Response.json({ok:true,message:active?"SKU 對應已啟用；租期與 VMOS 天數一致，此設定仍不會觸發設備採購。":"SKU 對應已儲存並停用。"}, {headers:{"Cache-Control":"no-store"}});
  }catch(e){console.error("Provider mapping save failed",e instanceof Error?e.message:String(e));return Response.json({error:"儲存 SKU 對應失敗。請確認沒有重複的供應商與租期設定。"},{status:503});}
 }
