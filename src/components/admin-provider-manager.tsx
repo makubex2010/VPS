@@ -1,7 +1,8 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
 type Provider={id:string;category:"vps"|"cloud_phone";name:string;adapter_key:string;mode:"self_hosted"|"third_party";secret_ref:string|null;config:Record<string,unknown>;active:number;created_at:string};
-const empty={id:"",category:"vps" as const,name:"",adapterKey:"",mode:"third_party" as const,secretRef:"",configText:"{}"};
+type ProviderForm={id:string;category:"vps"|"cloud_phone";name:string;adapterKey:string;mode:"self_hosted"|"third_party";secretRef:string;configText:string};
+const empty:ProviderForm={id:"",category:"vps",name:"",adapterKey:"",mode:"third_party",secretRef:"",configText:"{}"};
 export default function AdminProviderManager(){
  const [rows,setRows]=useState<Provider[]>([]),[form,setForm]=useState(empty),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
  const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/admin/providers",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"無法讀取供應商");setRows(d.providers||[]);}catch(e){setError(e instanceof Error?e.message:"讀取失敗");}finally{setLoading(false);}},[]);
