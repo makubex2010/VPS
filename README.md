@@ -43,10 +43,10 @@ CloudNest — 台灣 VPS 虛擬主機與 Android 雲手機租借平台。
 
 ### 首次設定
 
-1. 在 Cloudflare Worker Secrets 設定：
-   - `VMOS_ACCESS_KEY`
-   - `VMOS_SECRET_KEY`
-   - `CRON_SECRET`（至少 32 字元的隨機值）
+1. 在 Cloudflare Worker Secrets 設定（可在 Cloudflare Dashboard → Worker → Settings → Variables and Secrets 新增，或使用 Wrangler）：
+   - `npx wrangler secret put VMOS_ACCESS_KEY`
+   - `npx wrangler secret put VMOS_SECRET_KEY`
+   - `npx wrangler secret put CRON_SECRET`（至少 32 字元的隨機值）
 2. 套用新增的 D1 Migration：
    `npx wrangler d1 migrations apply vps --remote`
 3. 部署後，管理員進入「管理後台 → 供應商設定」，確認 VMOS Cloud 供應商；再進入 SKU 對應頁同步型號，建立並啟用 30／90／365 天方案對應。
@@ -55,7 +55,7 @@ CloudNest — 台灣 VPS 虛擬主機與 Android 雲手機租借平台。
 
 ### 自動供應流程
 
-- ECPay／NewebPay 的付款通知驗證成功後，現有付款流程會將訂單及佇列標記為待供應。
+- ECPay／NewebPay 的付款通知驗證成功後，現有付款流程會將訂單及佇列標記為待供應。**目前專案的金流仍是沙盒模式，正式收款尚未啟用。**
 - Worker Cron 每 5 分鐘執行 `/api/cron/vmos-provisioning`。
 - 供應工作只處理已付款、VMOS 供應商已啟用、SKU 對應已啟用的訂單。
 - VMOS `customOrderNo` 由 CloudNest 訂單 ID 確定性產生；重試時沿用相同訂單號與相同參數，利用 VMOS 的冪等規則避免重複購買。
