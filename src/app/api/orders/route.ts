@@ -18,7 +18,7 @@ type PlanRow = {
   price_twd: number;
 };
 
-const allowedTerms = new Set(["day", "month", "quarter", "year"]);
+const allowedTerms = new Set(["month", "quarter", "year"]);
 
 export async function POST(request: Request) {
   const user = await getCurrentUser(request);
