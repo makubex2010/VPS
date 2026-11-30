@@ -10,7 +10,7 @@ export const vpsOperatingSystems=[
   "AlmaLinux 9","Rocky Linux 9",
   "Windows Server 2019","Windows Server 2022","Windows Server 2025"
 ] as const;
-export type Product={id:string;category:"vps"|"cloud_phone";name:string;tagline:string;description:string;region:string;specs:string[];operatingSystems?:readonly string[];prices:Record<RentalTerm,number>};
+export type Product={id:string;category:"vps"|"cloud_phone";name:string;tagline:string;description:string;region:string;specs:string[];operatingSystems?:readonly string[];prices:Record<Exclude<RentalTerm,"day">,number>};
 export const products:Product[]=[
 {id:"vps-basic",category:"vps",name:"VPS 入門型",tagline:"適合網站、測試與輕量服務",description:"提供穩定的虛擬運算資源，適合個人專案與入門服務。",region:"台灣／依供應庫存",specs:["2 vCPU","4 GB RAM","60 GB SSD"],operatingSystems:vpsOperatingSystems,prices:{month:899,quarter:2499,year:8999}},
 {id:"vps-pro",category:"vps",name:"VPS 進階型",tagline:"適合中型網站與常駐應用",description:"更充足的處理器與記憶體資源，適合多服務部署。",region:"台灣／依供應庫存",specs:["4 vCPU","8 GB RAM","120 GB NVMe"],operatingSystems:vpsOperatingSystems,prices:{month:1699,quarter:4799,year:16999}},

@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const db = getD1();
     const query = category ? db.prepare("SELECT id, category, name, description, region, specifications_json FROM products WHERE active = 1 AND category = ? ORDER BY id").bind(category) : db.prepare("SELECT id, category, name, description, region, specifications_json FROM products WHERE active = 1 ORDER BY category, id");
     const productResult = await query.all<ProductRow>();
-    const planResult = await db.prepare("SELECT id, product_id, term_unit, term_count, price_twd FROM rental_plans WHERE active = 1 AND term_unit IN ('month','quarter','year') ORDER BY product_id, CASE term_unit WHEN 'month' THEN 1 WHEN 'quarter' THEN 2 WHEN 'year' THEN 3 ELSE 4 END").all<PlanRow>();
+    const planResult = await db.prepare("SELECT rp.id,rp.product_id,rp.term_unit,rp.term_count,rp.price_twd FROM rental_plans rp JOIN products p ON p.id=rp.product_id WHERE rp.active=1 AND ((p.category='cloud_phone' AND rp.term_unit='day' AND rp.term_count IN (30,90,365)) OR (p.category='vps' AND rp.term_unit IN ('month','quarter','year'))) ORDER BY rp.product_id,CASE rp.term_unit WHEN 'day' THEN 1 WHEN 'month' THEN 2 WHEN 'quarter' THEN 3 WHEN 'year' THEN 4 ELSE 5 END,rp.term_count").all<PlanRow>();
     const byProduct = new Map<string,PlanRow[]>();
     for (const plan of planResult.results) byProduct.set(plan.product_id,[...(byProduct.get(plan.product_id)??[]),plan]);
     const products = productResult.results.map(product => { let specifications:Record<string,unknown>={}; try { specifications=JSON.parse(product.specifications_json||"{}") as Record<string,unknown>; } catch {} return {...product,specifications,rental_plans:byProduct.get(product.id)??[]}; });
