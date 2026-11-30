@@ -15,7 +15,7 @@ function parseVmos(value:unknown,version:string,out:VmosSku[],_seen?:Set<object>
  for(const item of configs){
   if(!item||typeof item!=="object")continue;
   const o=item as Record<string,unknown>;
-  if(typeof o.configName!=="string")continue;\n  const configId=typeof o.configId==="string"||typeof o.configId==="number"?String(o.configId):"";
+  if(typeof o.configName!=="string")continue;\n  const configId=typeof o.configId==="string"||typeof o.configId==="number"?String(o.configId):"";\n  if(!seriesGoodId||!configId)continue;
   const countries=Array.isArray(o.countryList)?o.countryList.filter((x):x is Record<string,unknown>=>!!x&&typeof x==="object"):[];
   const packages=Array.isArray(o.goodTimes)?o.goodTimes.filter((x):x is Record<string,unknown>=>!!x&&typeof x==="object"):[];
   for(const p of packages){
@@ -36,7 +36,7 @@ export default function AdminProviderPlanMappings(){
  const load=useCallback(async()=>{setLoading(true);setError("");try{const [pr,po,ma]=await Promise.all([fetch("/api/admin/providers",{cache:"no-store"}),fetch("/api/products?category=cloud_phone",{cache:"no-store"}),fetch("/api/admin/provider-plan-mappings",{cache:"no-store"})]);const [pd,pod,mad]=await Promise.all([pr.json(),po.json(),ma.json()]);if(!pr.ok||!po.ok||!ma.ok)throw new Error(pd.error||pod.error||mad.error||"讀取資料失敗");setProviders((pd.providers||[]).filter((p:Provider)=>p.category==="cloud_phone"));setProducts(pod.products||[]);setMappings(mad.mappings||[]);}catch(e){setError(e instanceof Error?e.message:"讀取失敗");}finally{setLoading(false);}},[]);
  useEffect(()=>{void load()},[load]);
  const selectedProduct=products.find(p=>p.id===form.productId),selectedProvider=providers.find(p=>p.id===form.providerId),isVmos=!!selectedProvider&&/vmos/i.test(selectedProvider.name);
- const matchingSkus=useMemo(()=>vmosSkus.filter(s=>s.goodId&&s.termDays===Number(form.providerTermDays)),[vmosSkus,form.providerTermDays]);
+ const matchingSkus=useMemo(()=>vmosSkus.filter(s=>s.packageSkuId&&s.termDays===Number(form.providerTermDays)),[vmosSkus,form.providerTermDays]);
  function edit(m:Mapping){setForm({id:m.id,providerId:m.provider_id,productId:m.product_id,planId:m.plan_id,providerSkuId:m.provider_sku_id,providerProductId:m.provider_product_id||"",providerConfigId:m.provider_config_id||"",providerRegion:m.provider_region,countryCode:m.country_code||"",androidVersion:m.android_version,providerTermDays:String(m.provider_term_days),costMinor:String(m.cost_minor),costCurrency:m.cost_currency,active:!!m.active});setSelectedSku("");setMessage("");}
  async function syncVmos(){setSkuLoading(true);setError("");setMessage("");try{const r=await fetch("/api/admin/providers/vmos/test",{method:"POST",cache:"no-store"});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.message||"VMOS SKU 同步失敗");const all:VmosSku[]=[];for(const version of ["10","12","13","14","15","16","17"])parseVmos(d["android"+version],version,all,new Set());const unique=[...new Map(all.map(s=>[s.key,s])).values()];setVmosSkus(unique);setMessage("已同步 "+unique.length+" 筆 VMOS 租期套餐／地區資料；請選擇與 CloudNest 租期相同的套餐。");}catch(e){setError(e instanceof Error?e.message:"VMOS SKU 同步失敗");}finally{setSkuLoading(false);}}
  function chooseSku(key:string){setSelectedSku(key);const sku=matchingSkus.find(s=>s.key===key);if(!sku)return;setForm(v=>({...v,providerSkuId:sku.packageSkuId,providerProductId:sku.seriesGoodId,providerConfigId:sku.configId,providerRegion:sku.region||v.providerRegion,countryCode:sku.countryCode||v.countryCode,androidVersion:sku.version}));}
