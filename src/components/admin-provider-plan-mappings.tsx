@@ -24,6 +24,11 @@ function parseVmos(value:unknown,version:string,out:VmosSku[],_seen?:Set<object>
    const id=p.id;
    if(typeof id!=="string"&&typeof id!=="number")continue;
    const mins=typeof p.goodTime==="number"?p.goodTime:0;
+   const currentPrice=typeof p.currentPrice==="number"&&Number.isFinite(p.currentPrice)?p.currentPrice:null;
+   const goodPrice=typeof p.goodPrice==="number"&&Number.isFinite(p.goodPrice)?p.goodPrice:null;
+   const oldGoodPrice=typeof p.oldGoodPrice==="number"&&Number.isFinite(p.oldGoodPrice)?p.oldGoodPrice:null;
+   const priceValue=currentPrice??goodPrice;
+   const priceSource=currentPrice!==null?"currentPrice":goodPrice!==null?"goodPrice":"missing";
    const termDays=mins>0&&mins%1440===0?mins/1440:0;
    for(const country of countries.length?countries:[{}]){
     const code=typeof country.armCountryCode==="string"?country.armCountryCode:"";
