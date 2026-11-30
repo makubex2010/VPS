@@ -7,7 +7,7 @@ type Order={id:string;status:string;total_twd:number;created_at:string;item_coun
 type Notice={id:string;title:string;body:string;read_at:string|null;created_at:string};
 type Data={authenticated:boolean;user:User;stats:{rentals:number;activeRentals:number;orders:number;unreadNotifications:number};rentals:Rental[];orders:Order[];notifications:Notice[]};
 const money=(n:number)=>new Intl.NumberFormat("zh-TW",{style:"currency",currency:"TWD",maximumFractionDigits:0}).format(n);
-const date=(v:string|null)=>v?new Date(v.replace(" ","T")+"+08:00").toLocaleDateString("zh-TW"):"尚未設定";
+const date=(v:string|null)=>v?new Date(v.includes("T")?v:v.replace(" ","T")+"+08:00").toLocaleDateString("zh-TW"):"尚未設定";
 const rentalStatus:Record<string,string>={queued:"等待開通",provisioning:"開通中",running:"運作中",stopped:"已停止",error:"異常",terminated:"已終止"};
 const orderStatus:Record<string,string>={pending_payment:"待付款",paid:"已付款",provisioning:"開通中",active:"服務使用中",failed:"處理失敗",expired:"已到期",cancelled:"已取消"};
 export default function DashboardPage(){
