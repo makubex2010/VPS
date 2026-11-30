@@ -1,6 +1,5 @@
 export type RentalTerm="day"|"month"|"quarter"|"year";
 export const rentalTerms:{id:RentalTerm;label:string;unit:string}[]=[
-  {id:"day",label:"日租",unit:"天"},
   {id:"month",label:"月租",unit:"個月"},
   {id:"quarter",label:"季租",unit:"季"},
   {id:"year",label:"年租",unit:"年"}
