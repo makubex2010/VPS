@@ -20,7 +20,7 @@ export class VmosCloudClient{
  /** Read-only SKU catalogue query. No device is purchased. */
  listSkus(androidVersion=13,goodIds?:string){return this.request("GET","/getCloudGoodList",{androidVersion,...(goodIds?{goodIds}:{})});}
  /** Read-only device list query. */
- listDevices(page=1,size=50){return this.request("POST","/userPadList",{current:page,size});}
+ listDevices(padCode?:string){return this.request("POST","/userPadList",padCode?{padCode}:{});}
  /** Idempotent purchase/renewal. Caller must only invoke after verified payment and a durable provisioning-job claim. */
  createOrder(input:{customOrderNo:string;goodId:number;goodNum:1;androidVersionName:string;countryCode:string;autoRenew:false}){if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(input.customOrderNo))throw new Error("VMOS customOrderNo 格式錯誤。");if(!Number.isInteger(input.goodId)||input.goodId<=0||input.goodNum!==1||!/^Android(10|1[2-7])$/.test(input.androidVersionName)||!/^[A-Z]{2}$/.test(input.countryCode)||input.autoRenew!==false)throw new Error("VMOS 購買參數不符合安全限制。");return this.request("POST","/createMoneyOrder",input);}
  queryOrder(customOrderNo:string){if(!customOrderNo||customOrderNo.length>64)throw new Error("VMOS customOrderNo 格式錯誤。");return this.request("GET","/getOrderByCustomOrderNo",{customOrderNo});}
