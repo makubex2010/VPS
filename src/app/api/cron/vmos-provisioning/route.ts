@@ -16,7 +16,7 @@ export async function POST(request:Request){
   JOIN payments pay ON pay.order_id=o.id AND pay.status='paid'
   JOIN order_items oi ON oi.order_id=o.id
   JOIN provider_plan_mappings m ON m.plan_id=oi.plan_id AND m.product_id=oi.product_id AND m.active=1
-  JOIN providers v ON v.id=m.provider_id AND v.adapter_key='vmos-cloud'
+  JOIN providers v ON v.id=m.provider_id AND v.adapter_key='vmos-cloud' AND v.active=1
   WHERE j.status='queued' AND j.available_at<=CURRENT_TIMESTAMP AND o.status='provisioning'
   ORDER BY j.created_at LIMIT 5`).all<Job>();
  const results:Array<{jobId:string;status:string;message:string}>=[];
