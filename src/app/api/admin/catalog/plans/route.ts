@@ -16,7 +16,7 @@ export async function PATCH(request:Request){
  try{
   const body=await request.json() as {planId?:unknown;priceTwd?:unknown};
   if(typeof body.planId!=="string"||!/^[a-zA-Z0-9_-]{2,80}$/.test(body.planId)||!Number.isSafeInteger(body.priceTwd)||typeof body.priceTwd!=="number"||body.priceTwd<1||body.priceTwd>100000000)return Response.json({error:"請輸入有效租期及價格（NT$1 至 NT$100,000,000）。"},{status:400});
-  const result=await getD1().prepare("UPDATE rental_plans SET price_twd=? WHERE id=? AND active=1 AND ((term_unit='day' AND term_count IN (30,90,365)) OR term_unit IN ('month','quarter','year'))").bind(body.priceTwd,body.planId).run();
+  const result=await getD1().prepare("UPDATE rental_plans SET price_twd=? WHERE id=? AND active=1 AND ((product_id IN (SELECT id FROM products WHERE category='cloud_phone') AND term_unit='day' AND term_count IN (30,90,365)) OR (product_id IN (SELECT id FROM products WHERE category='vps') AND term_unit IN ('month','quarter','year')))").bind(body.priceTwd,body.planId).run();
   if(!result.meta.changes)return Response.json({error:"找不到可編輯的租期方案。"},{status:404});
   await getD1().prepare("INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata_json) VALUES (lower(hex(randomblob(16))),?,'catalog.price_updated','rental_plan',?,?)").bind(user.id,body.planId,JSON.stringify({priceTwd:body.priceTwd})).run();
   return Response.json({ok:true,message:"價格已更新。"});
