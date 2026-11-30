@@ -1,5 +1,5 @@
 name = "vps"
-main = ".open-next/worker.js"
+main = "worker.ts"
 compatibility_date = "2026-11-28"
 compatibility_flags = ["nodejs_compat"]
 
@@ -20,3 +20,6 @@ migrations_dir = "migrations"
 # [[kv_namespaces]]
 # binding = "CACHE"
 # id = "請填入實際 KV namespace id"
+
+[triggers]
+crons = ["*/5 * * * *"]
