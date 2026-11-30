@@ -1,0 +1,10 @@
+"use client";
+import {useState} from "react";
+type Result={ok:boolean;connected:boolean;message:string;android13?:unknown;android15?:unknown};
+export default function AdminVmosSkuDiscovery(){
+ const [loading,setLoading]=useState(false),[result,setResult]=useState<Result|null>(null);
+ async function discover(){setLoading(true);setResult(null);try{const r=await fetch("/api/admin/providers/vmos/test",{method:"POST",cache:"no-store"});const d=await r.json() as Result;if(!r.ok||!d.ok)throw new Error(d.message||"VMOS SKU 查詢失敗");setResult(d);}catch(e){setResult({ok:false,connected:false,message:e instanceof Error?e.message:"VMOS API 查詢失敗"});}finally{setLoading(false);}}
+ return <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold text-blue-600">VMOS API · 唯讀操作</p><h2 className="mt-1 text-2xl font-black text-slate-900">同步預覽供應商 SKU</h2><p className="mt-2 text-sm text-slate-500">查詢 Android 13／15 可用規格，僅顯示 API 回傳資料，不建立設備、不扣款、不寫入商品。</p></div><button type="button" onClick={()=>void discover()} disabled={loading} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{loading?"查詢中…":"查詢 VMOS SKU"}</button></div>
+ {result&&<div className="mt-5 rounded-xl border border-slate-200 p-4"><p role="status" className={result.ok?"text-sm font-semibold text-green-700":"text-sm font-semibold text-red-700"}>{result.message}</p>{result.ok&&<div className="mt-4 grid gap-4 lg:grid-cols-2">{[{label:"Android 13",data:result.android13},{label:"Android 15",data:result.android15}].map(x=><div key={x.label} className="min-w-0"><h3 className="font-bold">{x.label}</h3><pre className="mt-2 max-h-96 overflow-auto rounded-lg bg-slate-50 p-3 text-xs leading-5">{JSON.stringify(x.data,null,2)}</pre></div>)}</div>}</div>}
+ <p className="mt-4 rounded-lg bg-blue-50 p-3 text-xs leading-6 text-blue-800">下一步會依照 VMOS 實際回傳欄位製作 SKU 正規化與方案綁定。未確認欄位定義前，不會自動把供應商 SKU 發佈成可購買商品。</p></section>;
+}
