@@ -4,7 +4,7 @@ type Provider={id:string;category:"vps"|"cloud_phone";name:string;adapter_key:st
 type ProviderForm={id:string;category:"vps"|"cloud_phone";name:string;adapterKey:string;mode:"self_hosted"|"third_party";secretRef:string;configText:string};
 const empty:ProviderForm={id:"",category:"vps",name:"",adapterKey:"",mode:"third_party",secretRef:"",configText:"{}"};
 export default function AdminProviderManager(){
- const [rows,setRows]=useState<Provider[]>([]),[form,setForm]=useState(empty),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+ const [rows,setRows]=useState<Provider[]>([]),[form,setForm]=useState(empty),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[testing,setTesting]=useState(""),[testResult,setTestResult]=useState<Record<string,string>>({});
  const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/admin/providers",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"無法讀取供應商");setRows(d.providers||[]);}catch(e){setError(e instanceof Error?e.message:"讀取失敗");}finally{setLoading(false);}},[]);
  useEffect(()=>{void load();},[load]);
  async function testProvider(id:string){setTesting(id);setTestResult(v=>({...v,[id]:"檢查中…"}));try{const r=await fetch(`/api/admin/providers/${encodeURIComponent(id)}/test`,{method:"POST"});const d=await r.json();setTestResult(v=>({...v,[id]:d.message||d.error||"檢查完成"}));}catch(e){setTestResult(v=>({...v,[id]:e instanceof Error?e.message:"檢查失敗"}));}finally{setTesting("");}}
