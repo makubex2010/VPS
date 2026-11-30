@@ -7,7 +7,7 @@ type Context = { waitUntil(promise: Promise<unknown>): void };
 
 export default {
   fetch(request: Request, env: Env, ctx: Context) {
-    return handler.fetch(request, env, ctx);
+    return handler.fetch(request, env as Parameters<typeof handler.fetch>[1], ctx as Parameters<typeof handler.fetch>[2]);
   },
   async scheduled(event: Scheduled, env: Env, ctx: Context) {
     if (!env.CRON_SECRET) {
@@ -18,7 +18,7 @@ export default {
       method: "POST",
       headers: { Authorization: "Bearer " + env.CRON_SECRET },
     });
-    const response = await handler.fetch(request, env, ctx);
+    const response = await handler.fetch(request, env as Parameters<typeof handler.fetch>[1], ctx as Parameters<typeof handler.fetch>[2]);
     if (!response.ok) {
       console.error("VMOS provisioning cron failed", response.status, await response.text());
       throw new Error("VMOS provisioning cron failed: " + response.status);
