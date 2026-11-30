@@ -1,0 +1,27 @@
+"use client";
+import {useCallback,useEffect,useState} from "react";
+type Device={id:string;pad_code:string;pad_name:string|null;good_name:string|null;android_version:string|null;provider_status:number|null;cvm_status:number|null;sign_expiration_time:string|null;assigned_email:string|null;assigned_name:string|null;assigned_user_id:string|null;synced_at:string};
+type User={id:string;email:string;display_name:string};
+type Plan={id:string;name:string;plan_id:string;term_unit:string;term_count:number;price_twd:number};
+export default function AdminVmosDevices(){
+ const [devices,setDevices]=useState<Device[]>([]),[users,setUsers]=useState<User[]>([]),[plans,setPlans]=useState<Plan[]>([]);
+ const [padCode,setPadCode]=useState(""),[userId,setUserId]=useState(""),[planId,setPlanId]=useState("");
+ const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[message,setMessage]=useState("");
+ const load=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/admin/providers/vmos/devices",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"讀取失敗");setDevices(d.devices||[]);setUsers(d.users||[]);setPlans(d.plans||[]);}catch(e){setError(e instanceof Error?e.message:"讀取失敗");}finally{setLoading(false);}},[]);
+ useEffect(()=>{void load()},[load]);
+ async function act(action:"sync"|"assign"){setBusy(true);setError("");setMessage("");try{const plan=plans.find(p=>p.plan_id===planId);const body=action==="sync"?{action}:{action,padCode,userId,productId:plan?.id,planId};const r=await fetch("/api/admin/providers/vmos/devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"操作失敗");setMessage(d.message||"操作完成");if(action==="assign"){setPadCode("");setUserId("");setPlanId("");}await load();}catch(e){setError(e instanceof Error?e.message:"操作失敗");}finally{setBusy(false);}}
+ const selected=devices.find(d=>d.pad_code===padCode);
+ const status=(n:number|null)=>n===100?"正常":n===101?"截圖中":n===102?"重啟中":n===103?"重置中":n===104?"異常":n==null?"未知":String(n);
+ return <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+  <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold text-blue-600">VMOS Cloud</p><h2 className="mt-1 text-2xl font-black">設備庫存與手動分配</h2><p className="mt-2 text-sm text-slate-500">同步供應商帳戶設備，並將未分配設備綁定至 CloudNest 會員。</p></div><button disabled={busy} onClick={()=>void act("sync")} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy?"處理中…":"同步 VMOS 設備"}</button></div>
+  {message&&<p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}{error&&<p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  <div className="mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 md:grid-cols-4">
+   <label className="text-sm font-semibold">未分配設備<select value={padCode} onChange={e=>setPadCode(e.target.value)} className="mt-1 w-full rounded-lg border bg-white px-3 py-2"><option value="">選擇設備</option>{devices.filter(d=>!d.assigned_user_id).map(d=><option key={d.id} value={d.pad_code}>{d.pad_code}｜{d.pad_name||d.good_name||"VMOS"}</option>)}</select></label>
+   <label className="text-sm font-semibold">會員<select value={userId} onChange={e=>setUserId(e.target.value)} className="mt-1 w-full rounded-lg border bg-white px-3 py-2"><option value="">選擇會員</option>{users.map(u=><option key={u.id} value={u.id}>{u.display_name}（{u.email}）</option>)}</select></label>
+   <label className="text-sm font-semibold">租用方案<select value={planId} onChange={e=>setPlanId(e.target.value)} className="mt-1 w-full rounded-lg border bg-white px-3 py-2"><option value="">選擇方案</option>{plans.map(p=><option key={p.plan_id} value={p.plan_id}>{p.name}｜{p.term_count} 天</option>)}</select></label>
+   <div className="flex items-end"><button disabled={busy||!padCode||!userId||!planId||!selected} onClick={()=>void act("assign")} className="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">分配給會員</button></div>
+  </div>
+  <p className="mt-3 text-xs text-slate-500">手動分配會建立 CloudNest 租用紀錄與期限，不會在 VMOS 帳戶間轉移設備，也不會再次向 VMOS 購買。</p>
+  <div className="mt-5 overflow-x-auto rounded-xl border"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-slate-500"><tr>{["設備編號","機型／商品","Android","VMOS 狀態","到期時間","CloudNest 分配","最後同步"].map(x=><th key={x} className="px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y">{devices.map(d=><tr key={d.id}><td className="px-3 py-3 font-mono text-xs">{d.pad_code}</td><td className="px-3 py-3">{d.pad_name||d.good_name||"—"}</td><td className="px-3 py-3">{d.android_version||"—"}</td><td className="px-3 py-3">{status(d.cvm_status)}／{d.provider_status===1?"運作中":d.provider_status===2?"關機":d.provider_status??"未知"}</td><td className="px-3 py-3">{d.sign_expiration_time||"—"}</td><td className="px-3 py-3">{d.assigned_user_id?`${d.assigned_name||"會員"}（${d.assigned_email||""}）`:"未分配"}</td><td className="px-3 py-3 text-xs text-slate-500">{d.synced_at}</td></tr>)}</tbody></table>{!loading&&devices.length===0&&<p className="p-8 text-center text-slate-500">尚無設備資料，請先同步 VMOS 設備。</p>}{loading&&<p className="p-8 text-center text-slate-500">讀取中…</p>}</div>
+ </section>;
+}
