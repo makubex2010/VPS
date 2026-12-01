@@ -26,9 +26,9 @@ export async function POST(request:Request){
   const unconfigured=rows.length-configured.length;
   const currencies=[...new Set(configured.map(x=>x.provider_price_currency!))];
   const rates=new Map<string,Fx>();
-  await Promise.all(currencies.map(async c=>rates.set(c,await getRate(c))));
-  let updated=0,belowCost=0;
   const errors:string[]=[];
+  await Promise.all(currencies.map(async c=>{try{rates.set(c,await getRate(c));}catch(e){errors.push(c+": "+(e instanceof Error?e.message:"匯率取得失敗"));}}));
+  let updated=0,belowCost=0;
   for(const row of configured){
    const currency=row.provider_price_currency!;
    const fx=rates.get(currency);
