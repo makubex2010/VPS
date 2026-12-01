@@ -5,6 +5,7 @@ export class DigitalOceanApiError extends Error {
 export type DigitalOceanRegion = { slug:string; name?:string; available?:boolean; features?:string[]; sizes?:string[] };
 export type DigitalOceanSize = { slug:string; memory?:number; vcpus?:number; disk?:number; transfer?:number; price_monthly?:number; price_hourly?:number; regions?:string[]; available?:boolean };
 export type DigitalOceanImage = { id:number; name:string; distribution?:string; slug?:string|null; public?:boolean; type?:string; min_disk_size?:number; size_gigabytes?:number; regions?:string[] };
+type DigitalOceanImagesResponse = { images?: DigitalOceanImage[]; links?: { pages?: { next?: string } } };
 
 export class DigitalOceanClient {
   constructor(private readonly token:string, private readonly fetcher:typeof fetch=fetch) {
@@ -43,7 +44,7 @@ export class DigitalOceanClient {
     const all:DigitalOceanImage[]=[];
     let next:string|null="/v2/images?type=distribution&per_page=200&page=1";
     for(let page=0;next&&page<20;page++){
-      const result=await this.get<{images?:DigitalOceanImage[];links?:{pages?:{next?:string}}}>(next);
+      const result: DigitalOceanImagesResponse = await this.get<DigitalOceanImagesResponse>(next);
       if(Array.isArray(result.images))all.push(...result.images);
       next=result.links?.pages?.next??null;
     }
