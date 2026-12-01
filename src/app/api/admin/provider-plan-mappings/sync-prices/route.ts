@@ -10,10 +10,12 @@ function obj(v:unknown):Obj|null{return v&&typeof v==="object"&&!Array.isArray(v
 function id(v:unknown):string{return typeof v==="string"||typeof v==="number"?String(v):"";}
 function num(v:unknown):number|null{return typeof v==="number"&&Number.isFinite(v)?v:null;}
 export async function POST(request:Request){
+ const context=getCloudflareContext();
+ const env=context.env as unknown as {VMOS_ACCESS_KEY?:string;VMOS_SECRET_KEY?:string;CRON_SECRET?:string};
  const user=await getCurrentUser(request);
- if(user?.role!=="admin")return Response.json({error:"需要管理員權限。"},{status:403,headers:{"Cache-Control":"no-store"}});
+ const isCron=!!env.CRON_SECRET&&request.headers.get("Authorization")==="Bearer "+env.CRON_SECRET;
+ if(user?.role!=="admin"&&!isCron)return Response.json({error:"需要管理員權限。"},{status:403,headers:{"Cache-Control":"no-store"}});
  try{
-  const env=getCloudflareContext().env as unknown as {VMOS_ACCESS_KEY?:string;VMOS_SECRET_KEY?:string};
   if(!env.VMOS_ACCESS_KEY||!env.VMOS_SECRET_KEY)return Response.json({error:"尚未設定 VMOS_ACCESS_KEY / VMOS_SECRET_KEY。"},{status:409,headers:{"Cache-Control":"no-store"}});
   const db=getD1();
   const rows=await db.prepare("SELECT m.id,m.provider_id,v.name AS provider_name,m.provider_sku_id,m.provider_product_id,m.provider_config_id,m.country_code,m.android_version,m.provider_term_days FROM provider_plan_mappings m JOIN providers v ON v.id=m.provider_id WHERE lower(v.name) LIKE '%vmos%'").all<Mapping>();
