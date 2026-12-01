@@ -3,7 +3,7 @@ import {useCallback,useEffect,useState} from "react";
 type Provider={id:string;name:string;category:string;active:number};
 type Plan={id:string;term_unit:string;term_count:number;price_twd:number};
 type Product={id:string;name:string;category:string;rental_plans:Plan[]};
-type Mapping={id:string;provider_id:string;provider_name:string;product_id:string;product_name:string;plan_id:string;term_unit:string;term_count:number;provider_sku_id:string;provider_region:string;provider_os_name:string|null;provider_price_raw:number|null;provider_price_currency:string|null;provider_price_unit_multiplier:number;provider_cost_twd:number|null;target_margin_bps:number;active:number};
+type Mapping={id:string;price_twd:number;provider_id:string;provider_name:string;product_id:string;product_name:string;plan_id:string;term_unit:string;term_count:number;provider_sku_id:string;provider_region:string;provider_os_name:string|null;provider_price_raw:number|null;provider_price_currency:string|null;provider_price_unit_multiplier:number;provider_cost_twd:number|null;target_margin_bps:number;active:number};
 const blank={id:"",providerId:"",productId:"",planId:"",providerSkuId:"",providerRegion:"",providerOsId:"",providerOsName:"",providerPriceRaw:"",providerPriceCurrency:"USD",providerPriceUnitMultiplier:"1",targetMarginPercent:"30",active:false};
 const termLabel=(p:Plan)=>({month:"月",quarter:"季",year:"年"}[p.term_unit]||p.term_unit)+p.term_count;
 export default function AdminVpsPlanMappings(){
