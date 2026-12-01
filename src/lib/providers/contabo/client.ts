@@ -55,8 +55,17 @@ export class ContaboClient {
           signal: AbortSignal.timeout(15000),
         },
       );
-    } catch {
-      throw new ContaboApiError("無法連線 Contabo OAuth2 認證服務。", 0);
+    } catch (error) {
+      // Keep diagnostics useful without ever exposing request headers, form data, or credentials.
+      const name = error instanceof Error ? error.name : "UnknownError";
+      const detail = error instanceof Error
+        ? error.name === "TimeoutError" || error.name === "AbortError"
+          ? "請求逾時或遭取消"
+          : error.name === "TypeError"
+            ? "網路、DNS、TLS 或 Worker 出站連線錯誤"
+            : "請求在收到 HTTP 回應前失敗"
+        : "未知的網路錯誤";
+      throw new ContaboApiError(`無法連線 Contabo OAuth2 認證服務（${name}：${detail}）。請查看 Worker 日誌中的 Contabo OAuth2 diagnostic。`, 0);
     }
     if (!response.ok) {
       // Never return the provider response body: it may contain credential diagnostics.
