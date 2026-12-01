@@ -46,7 +46,7 @@ export async function POST(request:Request){
    await db.prepare("UPDATE provider_plan_mappings SET provider_price_raw=?,provider_price_source=?,provider_price_synced_at=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(quote,source,now,m.id).run();
    updated++;
   }
-  await db.prepare("INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata_json) VALUES (lower(hex(randomblob(16))),?,'provider.vmos.price_sync','provider','vmos-cloud-phone',?)").bind(user.id,JSON.stringify({updated,skipped,versions,quoteUnit:"unconfirmed"})).run();
+  await db.prepare("INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata_json) VALUES (lower(hex(randomblob(16))),?,'provider.vmos.price_sync','provider','vmos-cloud-phone',?)").bind(user?.id??null,JSON.stringify({updated,skipped,versions,quoteUnit:"unconfirmed"})).run();
   return Response.json({ok:true,updated,skipped,syncedAt:now,warning:"已更新 API 原始報價；VMOS 文件未明確標示報價幣別及最小單位，因此不會自動換算或覆寫內部成本。"}, {headers:{"Cache-Control":"no-store"}});
  }catch(e){console.error("VMOS price sync failed",e instanceof Error?e.message:String(e));return Response.json({error:e instanceof Error?e.message:"VMOS 報價同步失敗。"},{status:502,headers:{"Cache-Control":"no-store"}});}
 }
