@@ -1,0 +1,28 @@
+import {getCurrentUser} from "@/lib/auth";
+import {getD1} from "@/lib/d1";
+export const dynamic="force-dynamic";
+export const revalidate=0;
+async function admin(request:Request){const user=await getCurrentUser(request);return user?.role==="admin"?user:null;}
+type Row={id:string;provider_id:string;provider_name:string;product_id:string;product_name:string;plan_id:string;term_unit:string;term_count:number;price_twd:number;provider_sku_id:string;provider_region:string;provider_os_id:string|null;provider_os_name:string|null;provider_price_raw:number|null;provider_price_currency:string|null;provider_price_unit_multiplier:number;provider_cost_twd:number|null;provider_fx_rate:number|null;provider_fx_date:string|null;target_margin_bps:number;active:number;updated_at:string};
+export async function GET(request:Request){
+ if(!await admin(request))return Response.json({error:"需要管理員權限。"},{status:403,headers:{"Cache-Control":"no-store"}});
+ try{const rows=await getD1().prepare("SELECT m.*,v.name AS provider_name,p.name AS product_name,r.term_unit,r.term_count,r.price_twd FROM provider_vps_plan_mappings m JOIN providers v ON v.id=m.provider_id JOIN products p ON p.id=m.product_id JOIN rental_plans r ON r.id=m.plan_id ORDER BY p.name,r.term_unit,r.term_count").all<Row>();return Response.json({mappings:rows.results},{headers:{"Cache-Control":"no-store"}});}catch(e){console.error("VPS provider mappings read failed",e instanceof Error?e.message:String(e));return Response.json({error:"讀取 VPS 供應商 SKU 對應失敗，請確認已套用 Migration 0014。"}, {status:503});}
+}
+export async function POST(request:Request){
+ const user=await admin(request);if(!user)return Response.json({error:"需要管理員權限。"},{status:403});
+ try{
+  const b=await request.json() as Record<string,unknown>;
+  const {id,providerId,productId,planId,providerSkuId,providerRegion,providerOsId,providerOsName,providerPriceRaw,providerPriceCurrency,providerPriceUnitMultiplier,targetMarginBps,active}=b;
+  if(typeof id!=="string"||!/^[A-Za-z0-9_-]{2,80}$/.test(id)||typeof providerId!=="string"||typeof productId!=="string"||typeof planId!=="string"||typeof providerSkuId!=="string"||!providerSkuId.trim()||providerSkuId.length>160||typeof providerRegion!=="string"||!providerRegion.trim()||providerRegion.length>100||(providerOsId!==null&&providerOsId!==undefined&&typeof providerOsId!=="string")||(providerOsName!==null&&providerOsName!==undefined&&typeof providerOsName!=="string")||(providerPriceRaw!==null&&providerPriceRaw!==undefined&&(typeof providerPriceRaw!=="number"||!Number.isFinite(providerPriceRaw)||providerPriceRaw<0))||(providerPriceCurrency!==null&&providerPriceCurrency!==undefined&&(typeof providerPriceCurrency!=="string"||!/^[A-Z]{3}$/.test(providerPriceCurrency)))||typeof providerPriceUnitMultiplier!=="number"||!Number.isFinite(providerPriceUnitMultiplier)||providerPriceUnitMultiplier<0||providerPriceUnitMultiplier>1000000||typeof targetMarginBps!=="number"||!Number.isInteger(targetMarginBps)||targetMarginBps<0||targetMarginBps>9000||typeof active!=="boolean")return Response.json({error:"SKU 對應資料格式錯誤，請檢查供應商、商品、租期、SKU、地區、報價與幣別。"}, {status:400});
+  const db=getD1();
+  const [provider,product,plan]=await Promise.all([
+   db.prepare("SELECT id,category,mode FROM providers WHERE id=?").bind(providerId).first<{id:string;category:string;mode:string}>(),
+   db.prepare("SELECT id,category FROM products WHERE id=?").bind(productId).first<{id:string;category:string}>(),
+   db.prepare("SELECT id,product_id,term_unit,term_count FROM rental_plans WHERE id=?").bind(planId).first<{id:string;product_id:string;term_unit:string;term_count:number}>()
+  ]);
+  if(!provider||provider.category!=="vps"||!product||product.category!=="vps"||!plan||plan.product_id!==productId||!["month","quarter","year"].includes(plan.term_unit))return Response.json({error:"VPS 對應必須選擇 VPS 供應商、VPS 商品及該商品有效的月租、季租或年租方案。"}, {status:400});
+  await db.prepare("INSERT INTO provider_vps_plan_mappings (id,provider_id,product_id,plan_id,provider_sku_id,provider_region,provider_os_id,provider_os_name,provider_price_raw,provider_price_currency,provider_price_unit_multiplier,target_margin_bps,active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(provider_id,plan_id) DO UPDATE SET id=excluded.id,product_id=excluded.product_id,provider_sku_id=excluded.provider_sku_id,provider_region=excluded.provider_region,provider_os_id=excluded.provider_os_id,provider_os_name=excluded.provider_os_name,provider_price_raw=excluded.provider_price_raw,provider_price_currency=excluded.provider_price_currency,provider_price_unit_multiplier=excluded.provider_price_unit_multiplier,target_margin_bps=excluded.target_margin_bps,provider_cost_twd=NULL,provider_fx_rate=NULL,provider_fx_date=NULL,active=excluded.active,updated_at=CURRENT_TIMESTAMP").bind(id,providerId,productId,planId,providerSkuId.trim(),providerRegion.trim(),providerOsId??null,providerOsName??null,providerPriceRaw??null,providerPriceCurrency??null,providerPriceUnitMultiplier,targetMarginBps,active?1:0).run();
+  await db.prepare("INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata_json) VALUES (lower(hex(randomblob(16))),?,'provider.vps_plan_mapping.upsert','provider_vps_plan_mapping',?,?)").bind(user.id,id,JSON.stringify({providerId,productId,planId,providerSkuId,providerRegion,active})).run();
+  return Response.json({ok:true,message:active?"VPS SKU 對應已啟用；此設定不會建立或採購 VPS。":"VPS SKU 對應已儲存並停用。"}, {headers:{"Cache-Control":"no-store"}});
+ }catch(e){console.error("VPS provider mapping save failed",e instanceof Error?e.message:String(e));return Response.json({error:"儲存 VPS SKU 對應失敗，請確認資料完整且供應商與租期沒有重複。"}, {status:503});}
+}
