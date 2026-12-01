@@ -12,6 +12,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   if(!provider)return Response.json({error:"找不到供應商。"},{status:404});
   if(body.active&&provider.adapter_key==="proxmox")return Response.json({error:"Proxmox 目前僅完成唯讀連線檢查，VM 建立與生命週期 Adapter 尚未完成；為避免訂單誤觸發設備操作，暫時不可啟用。"},{status:409});
   if(body.active&&provider.adapter_key==="vultr")return Response.json({error:"Vultr 目前僅完成唯讀 API 與目錄整合，VPS 建立及生命週期 Adapter 尚未完成；為避免訂單誤觸發付費採購，暫時不可啟用。"},{status:409});
+  if(body.active&&provider.adapter_key==="digitalocean")return Response.json({error:"DigitalOcean 目前僅完成唯讀 API 與目錄整合；Droplet 建立及生命週期 Adapter 尚未完成，暫時不可啟用自動販售，以避免產生未經確認的雲端費用。"},{status:409});
   if(body.active&&provider.adapter_key==="contabo")return Response.json({error:"Contabo 目前僅完成 OAuth2 與唯讀 VPS 清單測試；尚未完成建立、續租及生命週期 Adapter，暫時不可啟用自動販售。 "},{status:409});
   if(body.active){
    if(provider.id==="vmos-cloud-phone"||provider.adapter_key==="vmos-cloud"){
