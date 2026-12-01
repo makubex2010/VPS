@@ -33,7 +33,6 @@ export async function POST(request:Request){
    const normalized=row.provider_price_raw!*row.provider_price_unit_multiplier;
    const cost=Math.ceil(normalized*fx.rate);
    const margin=Math.min(9000,Math.max(0,row.target_margin_bps));
-   const suggested=margin>=10000?cost:Math.ceil(cost/(1-margin/10000));
    const profit=row.price_twd-cost;
    if(profit<0)belowCost++;
    await db.prepare("UPDATE provider_plan_mappings SET provider_cost_twd=?,provider_fx_rate=?,provider_fx_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(cost,fx.rate,fx.date,row.id).run();
