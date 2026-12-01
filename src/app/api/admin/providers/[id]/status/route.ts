@@ -10,6 +10,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   if(typeof body.active!=="boolean")return Response.json({error:"啟用狀態格式錯誤。"},{status:400});
   const provider=await getD1().prepare("SELECT id,category,adapter_key FROM providers WHERE id=?").bind(id).first<{id:string;category:string;adapter_key:string}>();
   if(!provider)return Response.json({error:"找不到供應商。"},{status:404});
+  if(body.active&&provider.adapter_key==="proxmox")return Response.json({error:"Proxmox 目前僅完成唯讀連線檢查，VM 建立與生命週期 Adapter 尚未完成；為避免訂單誤觸發設備操作，暫時不可啟用。"},{status:409});
   if(body.active){
    if(provider.id==="vmos-cloud-phone"||provider.adapter_key==="vmos-cloud"){
     const env=getCloudflareContext().env as unknown as {VMOS_ACCESS_KEY?:string;VMOS_SECRET_KEY?:string};
