@@ -8,7 +8,7 @@ export type DigitalOceanImage = { id:number; name:string; distribution?:string; 
 
 export class DigitalOceanClient {
   constructor(private readonly token:string, private readonly fetcher:typeof fetch=fetch) {
-    if (!token || token.length < 20 || token.length > 4096 || /\\s/.test(token)) throw new Error("DigitalOcean Personal Access Token 未設定或格式錯誤。");
+    if (!token || token.length < 20 || token.length > 4096 || /\s/.test(token)) throw new Error("DigitalOcean Personal Access Token 未設定或格式錯誤。");
   }
   private async get<T>(pathOrUrl:string):Promise<T> {
     let url:URL;
