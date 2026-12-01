@@ -29,7 +29,7 @@ export async function POST(request:Request){
   for(const row of rows){
    const fx=rates.get(row.provider_price_currency);
    if(!fx)continue;
-   const cost=Math.round(row.provider_price_raw*row.provider_price_unit_multiplier*fx.rate*100);
+   const cost=Math.round(row.provider_price_raw*row.provider_price_unit_multiplier*fx.rate);
    if(!Number.isSafeInteger(cost)||cost<0)throw new Error("VPS 成本計算超出安全範圍，已停止本次同步。");
    statements.push(db.prepare("UPDATE provider_vps_plan_mappings SET provider_cost_twd=?,provider_fx_rate=?,provider_fx_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(cost,fx.rate,fx.date,row.id));
    statements.push(db.prepare("INSERT INTO provider_vps_price_history (id,mapping_id,provider_price_raw,quote_currency,unit_multiplier,fx_rate,fx_date,cost_twd) VALUES (?,?,?,?,?,?,?,?)").bind("vpsfx_"+crypto.randomUUID().replaceAll("-",""),row.id,row.provider_price_raw,row.provider_price_currency,row.provider_price_unit_multiplier,fx.rate,fx.date,cost));
