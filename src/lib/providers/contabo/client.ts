@@ -51,7 +51,7 @@ export class ContaboClient {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
           body: form.toString(),
-          redirect: "error",
+          redirect: "follow",
           signal: AbortSignal.timeout(15000),
         },
       );
@@ -102,7 +102,7 @@ export class ContaboClient {
           Accept: "application/json",
           "x-request-id": crypto.randomUUID(),
         },
-        redirect: "error",
+        redirect: "follow",
         signal: AbortSignal.timeout(15000),
       });
     } catch {
