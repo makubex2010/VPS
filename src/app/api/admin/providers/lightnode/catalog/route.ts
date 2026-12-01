@@ -41,10 +41,10 @@ export async function POST(request: Request) {
     }, { headers: { "Cache-Control": "no-store" } });
 
     const [packageResult, imageResult, firewallResult, sshResult] = await Promise.all([
-      client.listPackages<{ packages?: Obj[] }>(regionCode, zoneCode || undefined),
-      client.listImages<{ images?: Obj[] }>(regionCode),
-      client.listFirewalls<{ firewalls?: Obj[] }>(regionCode),
-      client.listSshKeys<{ sshKeys?: Obj[] }>()
+      client.listPackages<Obj[]>(regionCode, zoneCode || undefined),
+      client.listImages<Obj[]>(regionCode),
+      client.listFirewalls<Obj[]>(regionCode),
+      client.listSshKeys<Obj[]>()
     ]);
     const packages = rows(packageResult.packages).map(p => pick(p, ["packageCode", "regionCode", "zoneCode", "cpu", "memory", "systemDiskSize", "dataDiskSize", "bandwidth", "freeFlow", "publicIpChargeMode"]));
     const images = rows(imageResult.images).map(i => pick(i, ["imageResourceUUID", "imageName", "imageType", "osDistroVersion", "osVersion", "osVersionDetail", "imageAccount", "supportSsh"]));
