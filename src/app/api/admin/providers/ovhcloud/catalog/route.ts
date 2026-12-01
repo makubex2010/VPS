@@ -9,7 +9,7 @@ type Plan = {
   invoiceName?: string;
   family?: string;
   product?: string;
-  pricings?: Array<{ price?: number; priceInUcents?: number; tax?: number; description?: string; interval?: number; intervalUnit?: string; type?: string }>;
+  pricings?: Array<{ price?: number | { value?: number; currencyCode?: string; text?: string }; priceInUcents?: number; tax?: number; description?: string; interval?: number; intervalUnit?: string; type?: string }>;
   configurations?: unknown[];
   [key: string]: unknown;
 };
@@ -29,12 +29,14 @@ type Snapshot = { type: string; key: string; region: string | null; name: string
 function safeName(value: unknown, fallback: string) {
   return typeof value === "string" && value.trim() ? value.trim().slice(0, 180) : fallback;
 }
-function pricing(plan: Plan): { price: number | null; currency: string | null } {
+function pricing(plan: Plan, catalogCurrency: string | null): { price: number | null; currency: string | null } {
   const items = Array.isArray(plan.pricings) ? plan.pricings : [];
   for (const item of items) {
     if (item && typeof item.price === "number" && Number.isFinite(item.price)) {
-      // Public VPS catalog pricing can be expressed in catalog minor units; retain the raw API value.
-      return { price: item.price, currency: null };
+      return { price: item.price, currency: catalogCurrency };
+    }
+    if (item && item.price && typeof item.price === "object" && typeof item.price.value === "number" && Number.isFinite(item.price.value)) {
+      return { price: item.price.value, currency: typeof item.price.currencyCode === "string" ? item.price.currencyCode : catalogCurrency };
     }
     if (item && typeof item.priceInUcents === "number" && Number.isFinite(item.priceInUcents)) {
       return { price: item.priceInUcents / 1_000_000, currency: null };
@@ -77,7 +79,7 @@ export async function POST(request: Request) {
     const base = typeof config.apiBase === "string" && /^https:\/\//.test(config.apiBase) ? config.apiBase : "https://api.us.ovhcloud.com";
     const subsidiary = typeof config.subsidiary === "string" && /^[A-Z]{2,4}$/.test(config.subsidiary) ? config.subsidiary : "ASIA";
 
-    const catalog = await getJson<{ plans?: Plan[] }>(base, `/v1/order/catalog/public/vps?ovhSubsidiary=${encodeURIComponent(subsidiary)}`);
+    const catalog = await getJson<{ plans?: Plan[]; locale?: { currencyCode?: string } }>(base, `/v1/order/catalog/public/vps?ovhSubsidiary=${encodeURIComponent(subsidiary)}`);
     const plans = Array.isArray(catalog.plans) ? catalog.plans.filter(p => typeof p.planCode === "string" && p.planCode.length > 0) : [];
     if (!plans.length) throw new Error("OVHcloud VPS 公開目錄沒有回傳可用方案；請確認 API 區域與 ASIA 商務區設定。");
 
@@ -137,7 +139,7 @@ export async function POST(request: Request) {
 
     return Response.json({
       ok: true, readOnly: true, provider: "ovhcloud", subsidiary,
-      counts: { plans: plans.length, datacenterPlanPairs: regionRows.length, linuxAvailable: linux, windowsAvailable: windows },
+      counts: { plans: plans.length, datacenterPlanPairs: regionRows.length, linuxAvailable: linux, windowsAvailable: windows, currency: catalogCurrency },
       sample: regionRows.slice(0, 30).map(x => ({ name: x.name, available: !!x.available })),
       message: `OVHcloud VPS 目錄同步完成：${plans.length} 個方案、${regionRows.length} 筆方案／機房供貨狀態。Linux 可用組合 ${linux} 筆、Windows 可用組合 ${windows} 筆。僅讀取公開目錄，未建立或購買主機。`
     }, { headers: { "Cache-Control": "no-store" } });
