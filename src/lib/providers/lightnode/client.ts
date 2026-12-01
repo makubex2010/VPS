@@ -1,7 +1,7 @@
 const BASE="https://openapi.lightnode.com";
 export type LightNodeTask={asyncTaskUUID:string;ecsResourceUUID?:string};
 export type LightNodeInstance={ecsResourceUUID:string;ecsStatus:string;publicIpAddress?:string;sysAccount?:string;regionCode?:string;instanceName?:string;cpu?:number;memory?:number;imageName?:string};
-type Envelope<T>={success?:boolean;httpStatus?:number;message?:string;asyncTaskInfo?:T;instance?:LightNodeInstance;data?:T;regions?:Array<{regionCode:string;regionName:string}>;packages?:T;images?:T};
+type Envelope<T>={success?:boolean;httpStatus?:number;message?:string;asyncTaskInfo?:T;instance?:LightNodeInstance;data?:T;regions?:Array<{regionCode:string;regionName:string;zones?:Array<{zoneCode:string;zoneName:string}>}>;packages?:T;images?:T;firewalls?:T;sshKeys?:T};
 export class LightNodeApiError extends Error{constructor(message:string,readonly status:number){super(message);this.name="LightNodeApiError";}}
 export class LightNodeClient{
  constructor(private readonly token:string,private readonly fetcher:typeof fetch=fetch){
