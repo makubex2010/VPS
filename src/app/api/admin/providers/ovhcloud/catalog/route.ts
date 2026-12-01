@@ -122,13 +122,13 @@ export async function POST(request: Request) {
     }
 
     const now = new Date().toISOString();
-    const statements = [
-      db.prepare("DELETE FROM provider_vps_catalog_snapshots WHERE provider_id=?").bind(providerId),
-      ...snapshots.map(item => db.prepare(
+    await db.prepare("DELETE FROM provider_vps_catalog_snapshots WHERE provider_id=?").bind(providerId).run();
+    for (let i = 0; i < snapshots.length; i += 80) {
+      const statements = snapshots.slice(i, i + 80).map(item => db.prepare(
         "INSERT INTO provider_vps_catalog_snapshots (id,provider_id,catalog_type,catalog_key,region_code,display_name,price_raw,price_currency,data_json,available,fetched_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
-      ).bind(crypto.randomUUID().replaceAll("-", ""), providerId, item.type, item.key, item.region, item.name, item.price, item.currency, JSON.stringify(item.data), item.available, now))
-    ];
-    await db.batch(statements);
+      ).bind(crypto.randomUUID().replaceAll("-", ""), providerId, item.type, item.key, item.region, item.name, item.price, item.currency, JSON.stringify(item.data), item.available, now));
+      await db.batch(statements);
+    }
     const regionRows = snapshots.filter(x => x.type === "region");
     const linux = snapshots.filter(x => x.type === "operating_system" && (x.data as {os?:string}).os === "linux" && x.available).length;
     const windows = snapshots.filter(x => x.type === "operating_system" && (x.data as {os?:string}).os === "windows" && x.available).length;
