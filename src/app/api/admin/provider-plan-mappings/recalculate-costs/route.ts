@@ -1,5 +1,6 @@
 import {getCurrentUser} from "@/lib/auth";
 import {getD1} from "@/lib/d1";
+import {getCloudflareContext} from "@opennextjs/cloudflare";
 export const dynamic="force-dynamic";
 export const revalidate=0;
 type Row={id:string;provider_price_raw:number|null;provider_price_source:string|null;provider_price_currency:string|null;provider_price_unit_multiplier:number;target_margin_bps:number;provider_price_synced_at:string|null;price_twd:number};
@@ -13,8 +14,10 @@ async function getRate(currency:string):Promise<Fx>{
  return data as Fx;
 }
 export async function POST(request:Request){
+ const env=getCloudflareContext().env as unknown as {CRON_SECRET?:string};
  const user=await getCurrentUser(request);
- if(user?.role!=="admin")return Response.json({error:"需要管理員權限。"},{status:403,headers:{"Cache-Control":"no-store"}});
+ const isCron=!!env.CRON_SECRET&&request.headers.get("Authorization")==="Bearer "+env.CRON_SECRET;
+ if(user?.role!=="admin"&&!isCron)return Response.json({error:"需要管理員權限。"},{status:403,headers:{"Cache-Control":"no-store"}});
  try{
   const db=getD1();
   const result=await db.prepare("SELECT m.id,m.provider_price_raw,m.provider_price_source,m.provider_price_currency,m.provider_price_unit_multiplier,m.target_margin_bps,m.provider_price_synced_at,r.price_twd FROM provider_plan_mappings m JOIN rental_plans r ON r.id=m.plan_id WHERE m.provider_price_raw IS NOT NULL").all<Row>();
