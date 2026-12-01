@@ -42,7 +42,7 @@ export async function POST(request:Request){
    await db.prepare("INSERT INTO provider_price_history (id,mapping_id,provider_price_raw,provider_price_source,quote_currency,unit_multiplier,fx_rate,fx_date,cost_twd) VALUES (?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID().replaceAll("-",""),row.id,row.provider_price_raw,row.provider_price_source||"API",currency,row.provider_price_unit_multiplier,fx.rate,fx.date,cost).run();
    updated++;
   }
-  await db.prepare("INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata_json) VALUES (lower(hex(randomblob(16))),?,'provider.cost.recalculate','provider','all',?)").bind(user.id,JSON.stringify({updated,unconfigured,belowCost,currencies,source:"Frankfurter v2",errors})).run();
+  await db.prepare("INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata_json) VALUES (lower(hex(randomblob(16))),?,'provider.cost.recalculate','provider','all',?)").bind(user?.id??null,JSON.stringify({updated,unconfigured,belowCost,currencies,source:"Frankfurter v2",errors})).run();
   return Response.json({ok:true,updated,unconfigured,belowCost,currencies,errors,warning:"台幣成本為供應商原始報價 × 管理員設定的單位倍率 × 最新參考匯率，採無條件進位。建議售價只供參考，不會自動改動前台售價。"}, {headers:{"Cache-Control":"no-store"}});
  }catch(e){console.error("Provider cost recalculation failed",e instanceof Error?e.message:String(e));return Response.json({error:e instanceof Error?e.message:"成本換算失敗。請確認報價幣別與匯率服務。"},{status:502,headers:{"Cache-Control":"no-store"}});}
 }
