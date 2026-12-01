@@ -22,4 +22,4 @@ migrations_dir = "migrations"
 # id = "請填入實際 KV namespace id"
 
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["*/5 * * * *", "0 18 * * *"]
