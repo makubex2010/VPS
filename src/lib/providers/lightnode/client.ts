@@ -16,8 +16,11 @@ export class LightNodeClient{
   return parsed;
  }
  async listRegions<T=unknown>(){return this.request<T>("/region/list","GET");}
- async listPackages<T=unknown>(regionCode:string){return this.request<T>("/package/list","GET",undefined,{regionCode});}
- async listImages<T=unknown>(regionCode:string,page=1,pageSize=50){return this.request<T>("/image/list","GET",undefined,{regionCode,page:String(page),pageSize:String(pageSize),imageType:"System"});}
+ async listPackages<T=unknown>(regionCode:string,zoneCode?:string){return this.request<T>("/package/list","GET",undefined,{regionCode,...(zoneCode?{zoneCode}:{})});}
+ async listImages<T=unknown>(regionCode:string,page=1,pageSize=100){return this.request<T>("/image/list","GET",undefined,{regionCode,page:String(page),pageSize:String(pageSize),imageType:"System"});}
+ async listFirewalls<T=unknown>(regionCode:string,page=1,pageSize=100){return this.request<T>("/firewall/list","GET",undefined,{regionCode,page:String(page),pageSize:String(pageSize)});}
+ async listSshKeys<T=unknown>(page=1,pageSize=100){return this.request<T>("/sshkey/list","GET",undefined,{page:String(page),pageSize:String(pageSize)});}
+ async listInstances<T=unknown>(regionCode="",zoneCode="",page=1,pageSize=100){return this.request<T>("/instance/list","GET",undefined,{regionCode,zoneCode,page:String(page),pageSize:String(pageSize)});}
  async createInstance(input:{packageCode:string;regionCode:string;zoneCode:string;instanceName:string;imageResourceUUID:string;firewallUUID:string;password?:string;sshKeyUUID?:string}){
   if(!/^[a-zA-Z0-9-]{1,64}$/.test(input.instanceName))throw new Error("主機名稱格式錯誤。");
   if(!input.packageCode||!input.regionCode||!input.zoneCode||!input.imageResourceUUID||!input.firewallUUID)throw new Error("LightNode 建立 VPS 所需的 SKU、區域、映像或防火牆設定不完整。");
