@@ -1,0 +1,1 @@
+INSERT INTO providers (id,category,name,adapter_key,mode,secret_ref,config_json,active) VALUES ('contabo-vps','vps','Contabo VPS','contabo','third_party','CONTABO_CLIENT_SECRET','{}',0) ON CONFLICT(id) DO NOTHING;
