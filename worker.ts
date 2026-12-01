@@ -11,18 +11,30 @@ export default {
   },
   async scheduled(event: Scheduled, env: Env, ctx: Context) {
     if (!env.CRON_SECRET) {
-      console.error("CRON_SECRET is not configured; VMOS provisioning tick skipped.");
+      console.error("CRON_SECRET is not configured; scheduled tasks skipped.");
       return;
     }
-    const request = new Request("https://cloudnest.internal/api/cron/vmos-provisioning", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + env.CRON_SECRET },
-    });
-    const response = await handler.fetch(request, env as Parameters<typeof handler.fetch>[1], ctx as Parameters<typeof handler.fetch>[2]);
-    if (!response.ok) {
-      console.error("VMOS provisioning cron failed", response.status, await response.text());
-      throw new Error("VMOS provisioning cron failed: " + response.status);
+    const paths = ["/api/cron/vmos-provisioning"];
+    // Daily at 18:00 UTC (02:00 Taiwan): refresh supplier quotes, convert configured
+    // quotes to TWD, and send expiry notifications.
+    if (event.cron === "0 18 * * *") {
+      paths.push(
+        "/api/cron/expiry-notifications",
+        "/api/admin/provider-plan-mappings/sync-prices",
+        "/api/admin/provider-plan-mappings/recalculate-costs",
+      );
     }
-    console.log("VMOS provisioning cron completed", event.cron, event.scheduledTime);
+    for (const path of paths) {
+      const request = new Request("https://cloudnest.internal" + path, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + env.CRON_SECRET },
+      });
+      const response = await handler.fetch(request, env as Parameters<typeof handler.fetch>[1], ctx as Parameters<typeof handler.fetch>[2]);
+      if (!response.ok) {
+        console.error("CloudNest scheduled task failed", path, response.status, await response.text());
+        throw new Error("CloudNest scheduled task failed: " + path + " " + response.status);
+      }
+      console.log("CloudNest scheduled task completed", path, event.cron, event.scheduledTime);
+    }
   },
 };
