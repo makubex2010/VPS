@@ -39,7 +39,7 @@ function pricing(plan: Plan, catalogCurrency: string | null): { price: number | 
       return { price: item.price.value, currency: typeof item.price.currencyCode === "string" ? item.price.currencyCode : catalogCurrency };
     }
     if (item && typeof item.priceInUcents === "number" && Number.isFinite(item.priceInUcents)) {
-      return { price: item.priceInUcents / 1_000_000, currency: null };
+      return { price: item.priceInUcents / 1_000_000, currency: catalogCurrency };
     }
   }
   return { price: null, currency: null };
@@ -83,9 +83,10 @@ export async function POST(request: Request) {
     const plans = Array.isArray(catalog.plans) ? catalog.plans.filter(p => typeof p.planCode === "string" && p.planCode.length > 0) : [];
     if (!plans.length) throw new Error("OVHcloud VPS 公開目錄沒有回傳可用方案；請確認 API 區域與 ASIA 商務區設定。");
 
+    const catalogCurrency = typeof catalog.locale?.currencyCode === "string" ? catalog.locale.currencyCode : null;
     const snapshots: Snapshot[] = [];
     for (const plan of plans) {
-      const p = pricing(plan);
+      const p = pricing(plan, catalogCurrency);
       snapshots.push({
         type: "plan", key: String(plan.planCode), region: null,
         name: safeName(plan.invoiceName, safeName(plan.product, String(plan.planCode))),
